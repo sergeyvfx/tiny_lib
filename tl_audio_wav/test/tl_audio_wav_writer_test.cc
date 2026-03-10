@@ -61,7 +61,7 @@ class FileWriterToMemory {
       int current_index_ = 0;
     };
 
-    // Assign values in the container to the ones which are to be written.
+    // Assign values in the container to the ones that are to be written.
     std::generate(memory_buffer_.begin() + position_,
                   memory_buffer_.begin() + position_ + num_bytes_to_write,
                   DataGenerator(ptr, num_bytes_to_write));
@@ -92,192 +92,471 @@ TEST(tl_audio_wav_writer, MaxNumSamples) {
   {
     EXPECT_EQ(Writer<SimpleFileWriterToMemory>::MaxNumSamples(FormatSpec{
                   .file_format = FileFormat::kRIFF,
+                  .compression = Compression::kPCM16,
                   .num_channels = 2,
                   .sample_rate = 44100,
-                  .bit_depth = 16,
               }),
               0x3ffffff6);
   }
+
   // RF64.
   {
     EXPECT_EQ(Writer<SimpleFileWriterToMemory>::MaxNumSamples(FormatSpec{
                   .file_format = FileFormat::kRF64,
+                  .compression = Compression::kPCM16,
                   .num_channels = 2,
                   .sample_rate = 44100,
-                  .bit_depth = 16,
               }),
               0x3fffffffffffffed);
   }
 }
 
-static void TestCommonWriteSingleSample(const FormatSpec& format_spec,
-                                        const TestData& test_data) {
-  // float source samples.
-  {
-    SimpleFileWriterToMemory file_writer;
-    Writer<SimpleFileWriterToMemory> wav_writer;
+template <class ValueType, size_t N>
+static void TestWriteSingleSample(
+    const FormatSpec& format_spec,
+    const std::span<const std::array<ValueType, N>> samples,
+    const uint32_t time_stamp,
+    const std::span<const uint8_t> expected_data) {
+  SimpleFileWriterToMemory file_writer;
+  Writer<SimpleFileWriterToMemory> wav_writer;
 
-    EXPECT_TRUE(wav_writer.Open(file_writer, format_spec));
+  EXPECT_TRUE(wav_writer.Open(file_writer, format_spec));
 
-    for (const auto& sample : test_data.GetSamplesFloat()) {
-      EXPECT_TRUE(wav_writer.WriteSingleSample<float>(sample));
-    }
-
-    EXPECT_TRUE(wav_writer.Close());
-
-    EXPECT_THAT(file_writer.buffer, Pointwise(Eq(), test_data.GetData()));
+  for (const auto& sample : samples) {
+    EXPECT_TRUE(wav_writer.WriteSingleSample<ValueType>(sample));
   }
 
-  // int16_t source samples.
-  {
-    SimpleFileWriterToMemory file_writer;
-    Writer<SimpleFileWriterToMemory> wav_writer;
+  wav_writer.SetTimeStamp(time_stamp);
 
-    EXPECT_TRUE(wav_writer.Open(file_writer, format_spec));
+  EXPECT_TRUE(wav_writer.Close());
 
-    for (const auto& sample : test_data.GetSamplesInt16()) {
-      EXPECT_TRUE(wav_writer.WriteSingleSample<int16_t>(sample));
-    }
-
-    EXPECT_TRUE(wav_writer.Close());
-
-    EXPECT_THAT(file_writer.buffer, Pointwise(Eq(), test_data.GetData()));
-  }
+  EXPECT_THAT(file_writer.buffer, Pointwise(Eq(), expected_data));
 }
 
 TEST(tl_audio_wav_writer, WriteSingleSample_RIFFWAV_PCM16) {
   ASSERT_TRUE(std::endian::native == std::endian::little)
       << "Code is only tested on little endian machines";
 
+  constexpr RIFFWAV_PCM16 kTestData;
   constexpr FormatSpec kFormatSpec = {
       .file_format = FileFormat::kRIFF,
+      .compression = Compression::kPCM16,
       .num_channels = 2,
       .sample_rate = 44100,
-      .bit_depth = 16,
   };
 
-  TestCommonWriteSingleSample(kFormatSpec, RIFFWAV_PCM16());
+  // float source samples.
+  TestWriteSingleSample(kFormatSpec,
+                        kTestData.GetSamplesFloat(),
+                        kTestData.GetTimeStamp(),
+                        kTestData.GetData());
+
+  // int16_t source samples.
+  TestWriteSingleSample(kFormatSpec,
+                        kTestData.GetSamplesInt16(),
+                        kTestData.GetTimeStamp(),
+                        kTestData.GetData());
+}
+
+TEST(tl_audio_wav_writer, WriteSingleSample_RIFFWAV_Float) {
+  ASSERT_TRUE(std::endian::native == std::endian::little)
+      << "Code is only tested on little endian machines";
+
+  constexpr RIFFWAV_FLOAT kTestData;
+  constexpr FormatSpec kFormatSpec = {
+      .file_format = FileFormat::kRIFF,
+      .compression = Compression::kFloat,
+      .num_channels = 2,
+      .sample_rate = 44100,
+  };
+
+  // float source samples.
+  TestWriteSingleSample(kFormatSpec,
+                        kTestData.GetSamplesFloat(),
+                        kTestData.GetTimeStamp(),
+                        kTestData.GetData());
+
+  // double source samples.
+  TestWriteSingleSample(kFormatSpec,
+                        kTestData.GetSamplesDouble(),
+                        kTestData.GetTimeStamp(),
+                        kTestData.GetData());
+}
+
+TEST(tl_audio_wav_writer, WriteSingleSample_RIFFWAV_Double) {
+  constexpr RIFFWAV_DOUBLE kTestData;
+  constexpr FormatSpec kFormatSpec = {
+      .file_format = FileFormat::kRIFF,
+      .compression = Compression::kDouble,
+      .num_channels = 2,
+      .sample_rate = 44100,
+  };
+
+  TestWriteSingleSample(kFormatSpec,
+                        kTestData.GetSamplesDouble(),
+                        kTestData.GetTimeStamp(),
+                        kTestData.GetData());
 }
 
 TEST(tl_audio_wav_writer, WriteSingleSample_RF64WAV_PCM16) {
   ASSERT_TRUE(std::endian::native == std::endian::little)
       << "Code is only tested on little endian machines";
 
+  constexpr RF64WAV_PCM16 kTestData;
   constexpr FormatSpec kFormatSpec = {
       .file_format = FileFormat::kRF64,
+      .compression = Compression::kPCM16,
       .num_channels = 2,
       .sample_rate = 44100,
-      .bit_depth = 16,
   };
 
-  TestCommonWriteSingleSample(kFormatSpec, RF64WAV_PCM16());
-}
-
-static void TestCommonWriteMultipleSamples(const FormatSpec& format_spec,
-                                           const TestData& test_data) {
   // float source samples.
-  {
-    SimpleFileWriterToMemory file_writer;
-    Writer<SimpleFileWriterToMemory> wav_writer;
-
-    EXPECT_TRUE(wav_writer.Open(file_writer, format_spec));
-    EXPECT_TRUE(wav_writer.WriteMultipleSamples(test_data.GetSamplesFloat()));
-    EXPECT_TRUE(wav_writer.Close());
-    EXPECT_THAT(file_writer.buffer, Pointwise(Eq(), test_data.GetData()));
-  }
+  TestWriteSingleSample(kFormatSpec,
+                        kTestData.GetSamplesFloat(),
+                        kTestData.GetTimeStamp(),
+                        kTestData.GetData());
 
   // int16_t source samples.
-  {
-    SimpleFileWriterToMemory file_writer;
-    Writer<SimpleFileWriterToMemory> wav_writer;
+  TestWriteSingleSample(kFormatSpec,
+                        kTestData.GetSamplesInt16(),
+                        kTestData.GetTimeStamp(),
+                        kTestData.GetData());
+}
 
-    EXPECT_TRUE(wav_writer.Open(file_writer, format_spec));
-    EXPECT_TRUE(wav_writer.WriteMultipleSamples(test_data.GetSamplesInt16()));
-    EXPECT_TRUE(wav_writer.Close());
-    EXPECT_THAT(file_writer.buffer, Pointwise(Eq(), test_data.GetData()));
-  }
+TEST(tl_audio_wav_writer, WriteSingleSample_RF64WAV_FLOAT) {
+  ASSERT_TRUE(std::endian::native == std::endian::little)
+      << "Code is only tested on little endian machines";
+
+  constexpr RF64WAV_FLOAT kTestData;
+  constexpr FormatSpec kFormatSpec = {
+      .file_format = FileFormat::kRF64,
+      .compression = Compression::kFloat,
+      .num_channels = 2,
+      .sample_rate = 44100,
+  };
+
+  TestWriteSingleSample(kFormatSpec,
+                        kTestData.GetSamplesFloat(),
+                        kTestData.GetTimeStamp(),
+                        kTestData.GetData());
+}
+
+TEST(tl_audio_wav_writer, WriteSingleSample_RF64WAV_DOUBLE) {
+  ASSERT_TRUE(std::endian::native == std::endian::little)
+      << "Code is only tested on little endian machines";
+
+  constexpr RF64WAV_DOUBLE kTestData;
+  constexpr FormatSpec kFormatSpec = {
+      .file_format = FileFormat::kRF64,
+      .compression = Compression::kDouble,
+      .num_channels = 2,
+      .sample_rate = 44100,
+  };
+
+  TestWriteSingleSample(kFormatSpec,
+                        kTestData.GetSamplesDouble(),
+                        kTestData.GetTimeStamp(),
+                        kTestData.GetData());
+}
+
+template <class ValueType, size_t N>
+static void TestWriteMultipleSamples(
+    const FormatSpec& format_spec,
+    const std::span<const std::array<ValueType, N>> samples,
+    const uint32_t time_stamp,
+    const std::span<const uint8_t> expected_data) {
+  SimpleFileWriterToMemory file_writer;
+  Writer<SimpleFileWriterToMemory> wav_writer;
+
+  EXPECT_TRUE(wav_writer.Open(file_writer, format_spec));
+  EXPECT_TRUE(wav_writer.WriteMultipleSamples(samples));
+
+  wav_writer.SetTimeStamp(time_stamp);
+
+  EXPECT_TRUE(wav_writer.Close());
+  EXPECT_THAT(file_writer.buffer, Pointwise(Eq(), expected_data));
 }
 
 TEST(tl_audio_wav_writer, WriteMultipleSamples_RIFFWAV_PCM16) {
   ASSERT_TRUE(std::endian::native == std::endian::little)
       << "Code is only tested on little endian machines";
 
+  constexpr RIFFWAV_PCM16 kTestData;
   constexpr FormatSpec kFormatSpec = {
       .file_format = FileFormat::kRIFF,
+      .compression = Compression::kPCM16,
       .num_channels = 2,
       .sample_rate = 44100,
-      .bit_depth = 16,
   };
 
-  TestCommonWriteMultipleSamples(kFormatSpec, RIFFWAV_PCM16());
+  // float source samples.
+  TestWriteMultipleSamples(kFormatSpec,
+                           kTestData.GetSamplesFloat(),
+                           kTestData.GetTimeStamp(),
+                           kTestData.GetData());
+
+  // int16_t source samples.
+  TestWriteMultipleSamples(kFormatSpec,
+                           kTestData.GetSamplesInt16(),
+                           kTestData.GetTimeStamp(),
+                           kTestData.GetData());
+}
+
+TEST(tl_audio_wav_writer, WriteMultipleSamples_RIFFWAV_FLOAT) {
+  ASSERT_TRUE(std::endian::native == std::endian::little)
+      << "Code is only tested on little endian machines";
+
+  constexpr RIFFWAV_FLOAT kTestData;
+  constexpr FormatSpec kFormatSpec = {
+      .file_format = FileFormat::kRIFF,
+      .compression = Compression::kFloat,
+      .num_channels = 2,
+      .sample_rate = 44100,
+  };
+
+  // float source samples.
+  TestWriteMultipleSamples(kFormatSpec,
+                           kTestData.GetSamplesFloat(),
+                           kTestData.GetTimeStamp(),
+                           kTestData.GetData());
+
+  // double source samples.
+  TestWriteMultipleSamples(kFormatSpec,
+                           kTestData.GetSamplesDouble(),
+                           kTestData.GetTimeStamp(),
+                           kTestData.GetData());
+}
+
+TEST(tl_audio_wav_writer, WriteMultipleSamples_RIFFWAV_DOUBLE) {
+  ASSERT_TRUE(std::endian::native == std::endian::little)
+      << "Code is only tested on little endian machines";
+
+  constexpr RIFFWAV_DOUBLE kTestData;
+  constexpr FormatSpec kFormatSpec = {
+      .file_format = FileFormat::kRIFF,
+      .compression = Compression::kDouble,
+      .num_channels = 2,
+      .sample_rate = 44100,
+  };
+
+  TestWriteMultipleSamples(kFormatSpec,
+                           kTestData.GetSamplesDouble(),
+                           kTestData.GetTimeStamp(),
+                           kTestData.GetData());
 }
 
 TEST(tl_audio_wav_writer, WriteMultipleSamples_RF64WAV_PCM16) {
   ASSERT_TRUE(std::endian::native == std::endian::little)
       << "Code is only tested on little endian machines";
 
+  constexpr RF64WAV_PCM16 kTestData;
   constexpr FormatSpec kFormatSpec = {
       .file_format = FileFormat::kRF64,
+      .compression = Compression::kPCM16,
       .num_channels = 2,
       .sample_rate = 44100,
-      .bit_depth = 16,
   };
 
-  TestCommonWriteMultipleSamples(kFormatSpec, RF64WAV_PCM16());
-}
-
-static void TestCommonSimplePipeline(const FormatSpec& format_spec,
-                                     const TestData& test_data) {
   // float source samples.
-  {
-    SimpleFileWriterToMemory file_writer;
-
-    EXPECT_TRUE(Writer<SimpleFileWriterToMemory>::Write(
-        file_writer, format_spec, test_data.GetSamplesFloat()));
-
-    EXPECT_THAT(file_writer.buffer, Pointwise(Eq(), test_data.GetData()));
-  }
+  TestWriteMultipleSamples(kFormatSpec,
+                           kTestData.GetSamplesFloat(),
+                           kTestData.GetTimeStamp(),
+                           kTestData.GetData());
 
   // int16_t source samples.
-  {
-    SimpleFileWriterToMemory file_writer;
+  TestWriteMultipleSamples(kFormatSpec,
+                           kTestData.GetSamplesInt16(),
+                           kTestData.GetTimeStamp(),
+                           kTestData.GetData());
+}
 
-    EXPECT_TRUE(Writer<SimpleFileWriterToMemory>::Write(
-        file_writer, format_spec, test_data.GetSamplesInt16()));
+TEST(tl_audio_wav_writer, WriteMultipleSamples_RF64WAV_FLOAT) {
+  ASSERT_TRUE(std::endian::native == std::endian::little)
+      << "Code is only tested on little endian machines";
 
-    EXPECT_THAT(file_writer.buffer, Pointwise(Eq(), test_data.GetData()));
-  }
+  constexpr RF64WAV_FLOAT kTestData;
+  constexpr FormatSpec kFormatSpec = {
+      .file_format = FileFormat::kRF64,
+      .compression = Compression::kFloat,
+      .num_channels = 2,
+      .sample_rate = 44100,
+  };
+
+  TestWriteMultipleSamples(kFormatSpec,
+                           kTestData.GetSamplesFloat(),
+                           kTestData.GetTimeStamp(),
+                           kTestData.GetData());
+}
+
+TEST(tl_audio_wav_writer, WriteMultipleSamples_RF64WAV_DOUBLE) {
+  ASSERT_TRUE(std::endian::native == std::endian::little)
+      << "Code is only tested on little endian machines";
+
+  constexpr RF64WAV_DOUBLE kTestData;
+  constexpr FormatSpec kFormatSpec = {
+      .file_format = FileFormat::kRF64,
+      .compression = Compression::kDouble,
+      .num_channels = 2,
+      .sample_rate = 44100,
+  };
+
+  TestWriteMultipleSamples(kFormatSpec,
+                           kTestData.GetSamplesDouble(),
+                           kTestData.GetTimeStamp(),
+                           kTestData.GetData());
 }
 
 TEST(tl_audio_wav_writer, SimplePipeline_RIFFWAV_PCM16) {
   ASSERT_TRUE(std::endian::native == std::endian::little)
       << "Code is only tested on little endian machines";
 
+  constexpr RIFFWAV_PCM16 kTestData;
   constexpr FormatSpec kFormatSpec = {
       .file_format = FileFormat::kRIFF,
+      .compression = Compression::kPCM16,
       .num_channels = 2,
       .sample_rate = 44100,
-      .bit_depth = 16,
   };
 
-  TestCommonSimplePipeline(kFormatSpec, RIFFWAV_PCM16());
+  // float source samples.
+  {
+    SimpleFileWriterToMemory file_writer;
+    EXPECT_TRUE(Writer<SimpleFileWriterToMemory>::Write(
+        file_writer, kFormatSpec, kTestData.GetSamplesFloat()));
+    EXPECT_THAT(file_writer.buffer, Pointwise(Eq(), kTestData.GetData()));
+  }
+
+  // int16_t source samples.
+  {
+    SimpleFileWriterToMemory file_writer;
+    EXPECT_TRUE(Writer<SimpleFileWriterToMemory>::Write(
+        file_writer, kFormatSpec, kTestData.GetSamplesInt16()));
+    EXPECT_THAT(file_writer.buffer, Pointwise(Eq(), kTestData.GetData()));
+  }
+}
+
+TEST(tl_audio_wav_writer, SimplePipeline_RIFFWAV_FLOAT) {
+  ASSERT_TRUE(std::endian::native == std::endian::little)
+      << "Code is only tested on little endian machines";
+
+  constexpr RIFFWAV_FLOAT kTestData;
+  constexpr FormatSpec kFormatSpec = {
+      .file_format = FileFormat::kRIFF,
+      .compression = Compression::kFloat,
+      .num_channels = 2,
+      .sample_rate = 44100,
+  };
+
+  // float source samples.
+  {
+    SimpleFileWriterToMemory file_writer;
+    EXPECT_TRUE(Writer<SimpleFileWriterToMemory>::Write(
+        file_writer,
+        kFormatSpec,
+        kTestData.GetSamplesFloat(),
+        {.time_stamp = kTestData.GetTimeStamp()}));
+    EXPECT_THAT(file_writer.buffer, Pointwise(Eq(), kTestData.GetData()));
+  }
+
+  // double source samples.
+  {
+    SimpleFileWriterToMemory file_writer;
+    EXPECT_TRUE(Writer<SimpleFileWriterToMemory>::Write(
+        file_writer,
+        kFormatSpec,
+        kTestData.GetSamplesDouble(),
+        {.time_stamp = kTestData.GetTimeStamp()}));
+    EXPECT_THAT(file_writer.buffer, Pointwise(Eq(), kTestData.GetData()));
+  }
+}
+
+TEST(tl_audio_wav_writer, SimplePipeline_RIFFWAV_DOUBLE) {
+  ASSERT_TRUE(std::endian::native == std::endian::little)
+      << "Code is only tested on little endian machines";
+
+  constexpr RIFFWAV_DOUBLE kTestData;
+  constexpr FormatSpec kFormatSpec = {
+      .file_format = FileFormat::kRIFF,
+      .compression = Compression::kDouble,
+      .num_channels = 2,
+      .sample_rate = 44100,
+  };
+
+  SimpleFileWriterToMemory file_writer;
+  EXPECT_TRUE(Writer<SimpleFileWriterToMemory>::Write(
+      file_writer,
+      kFormatSpec,
+      kTestData.GetSamplesDouble(),
+      {.time_stamp = kTestData.GetTimeStamp()}));
+  EXPECT_THAT(file_writer.buffer, Pointwise(Eq(), kTestData.GetData()));
 }
 
 TEST(tl_audio_wav_writer, SimplePipeline_RF64WAV_PCM16) {
   ASSERT_TRUE(std::endian::native == std::endian::little)
       << "Code is only tested on little endian machines";
 
+  constexpr RF64WAV_PCM16 kTestData;
   constexpr FormatSpec kFormatSpec = {
       .file_format = FileFormat::kRF64,
+      .compression = Compression::kPCM16,
       .num_channels = 2,
       .sample_rate = 44100,
-      .bit_depth = 16,
   };
 
-  TestCommonSimplePipeline(kFormatSpec, RF64WAV_PCM16());
+  // float source samples.
+  {
+    SimpleFileWriterToMemory file_writer;
+    EXPECT_TRUE(Writer<SimpleFileWriterToMemory>::Write(
+        file_writer, kFormatSpec, kTestData.GetSamplesFloat()));
+    EXPECT_THAT(file_writer.buffer, Pointwise(Eq(), kTestData.GetData()));
+  }
+
+  // int16_t source samples.
+  {
+    SimpleFileWriterToMemory file_writer;
+    EXPECT_TRUE(Writer<SimpleFileWriterToMemory>::Write(
+        file_writer, kFormatSpec, kTestData.GetSamplesInt16()));
+    EXPECT_THAT(file_writer.buffer, Pointwise(Eq(), kTestData.GetData()));
+  }
 }
 
-// Ensure that tiny_lib::io_file::File implements needed APIs.
+TEST(tl_audio_wav_writer, SimplePipeline_RF64WAV_FLOAT) {
+  ASSERT_TRUE(std::endian::native == std::endian::little)
+      << "Code is only tested on little endian machines";
+
+  constexpr RF64WAV_FLOAT kTestData;
+  constexpr FormatSpec kFormatSpec = {
+      .file_format = FileFormat::kRF64,
+      .compression = Compression::kFloat,
+      .num_channels = 2,
+      .sample_rate = 44100,
+  };
+
+  SimpleFileWriterToMemory file_writer;
+  EXPECT_TRUE(Writer<SimpleFileWriterToMemory>::Write(
+      file_writer, kFormatSpec, kTestData.GetSamplesFloat()));
+  EXPECT_THAT(file_writer.buffer, Pointwise(Eq(), kTestData.GetData()));
+}
+
+TEST(tl_audio_wav_writer, SimplePipeline_RF64WAV_DOUBLE) {
+  ASSERT_TRUE(std::endian::native == std::endian::little)
+      << "Code is only tested on little endian machines";
+
+  constexpr RF64WAV_DOUBLE kTestData;
+  constexpr FormatSpec kFormatSpec = {
+      .file_format = FileFormat::kRF64,
+      .compression = Compression::kDouble,
+      .num_channels = 2,
+      .sample_rate = 44100,
+  };
+
+  SimpleFileWriterToMemory file_writer;
+  EXPECT_TRUE(Writer<SimpleFileWriterToMemory>::Write(
+      file_writer, kFormatSpec, kTestData.GetSamplesDouble()));
+  EXPECT_THAT(file_writer.buffer, Pointwise(Eq(), kTestData.GetData()));
+}
+
+// Ensure that tiny_lib::io_file::File implements the necessary APIs.
 TEST(tl_audio_wav_writer, File) {
   io_file::File file;
   Writer<io_file::File> wav_writer;
@@ -285,9 +564,9 @@ TEST(tl_audio_wav_writer, File) {
   if (false) {  // NOLINT(readability-simplify-boolean-expr)
     constexpr FormatSpec kFormatSpec = {
         .file_format = FileFormat::kRIFF,
+        .compression = Compression::kPCM16,
         .num_channels = 2,
         .sample_rate = 44100,
-        .bit_depth = 16,
     };
     wav_writer.Open(file, kFormatSpec);
     wav_writer.Close();

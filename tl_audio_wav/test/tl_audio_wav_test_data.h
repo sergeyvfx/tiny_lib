@@ -10,26 +10,31 @@
 
 namespace tiny_lib::audio_wav_test_data {
 
-// Common API of test data provider.
+// Common API of a test data provider.
 struct TestData {
   virtual ~TestData() = default;
 
-  // Binary data of encoded file (as if it is saved on disk).
+  // Binary data of an encoded file (as if it is saved on disk).
   virtual auto GetData() const -> std::span<const uint8_t> = 0;
 
   // Get depth of a single sample of a single channel.
   virtual auto GetBitDepth() const -> int = 0;
 
-  // Tolerance when comparing samples read as floating point.
+  // Tolerance when comparing samples read as a floating point.
   virtual auto GetTolerance() const -> float = 0;
 
-  // Expected values of samples when they are read as float.
+  // Expected values of samples when they are read as floating point values.
   virtual auto GetSamplesFloat() const
-      -> const std::span<const std::array<float, 2>> = 0;
+      -> std::span<const std::array<float, 2>> = 0;
+  virtual auto GetSamplesDouble() const
+      -> std::span<const std::array<double, 2>> = 0;
 
   // Expected values of samples when they are read as int16_t.
   virtual auto GetSamplesInt16() const
-      -> const std::span<const std::array<int16_t, 2>> = 0;
+      -> std::span<const std::array<int16_t, 2>> = 0;
+
+  // Get time stamp of the file, when known.
+  virtual auto GetTimeStamp() const -> uint32_t = 0;
 };
 
 // File format: RIFF
@@ -89,11 +94,16 @@ struct RIFFWAV_PCM16 : TestData {
   // Tolerance when comparing samples read as floating point.
   static constexpr float kTolerance = 1.0f / 32767;
 
-  // Expected values of samples when they are read as float.
+  // Expected values of samples when they are read as floating point values.
   static constexpr auto kSamplesFloat = std::to_array({
       std::array<float, 2>{0.1f, 0.4f},
       std::array<float, 2>{0.2f, 0.5f},
       std::array<float, 2>{0.3f, 0.6f},
+  });
+  static constexpr auto kSamplesDouble = std::to_array({
+      std::array<double, 2>{0.1, 0.4},
+      std::array<double, 2>{0.2, 0.5},
+      std::array<double, 2>{0.3, 0.6},
   });
 
   // Expected values of samples when they are read as int16_t.
@@ -107,13 +117,18 @@ struct RIFFWAV_PCM16 : TestData {
   auto GetBitDepth() const -> int override { return 16; }
   auto GetTolerance() const -> float override { return kTolerance; }
   auto GetSamplesFloat() const
-      -> const std::span<const std::array<float, 2>> override {
+      -> std::span<const std::array<float, 2>> override {
     return kSamplesFloat;
   }
+  auto GetSamplesDouble() const
+      -> std::span<const std::array<double, 2>> override {
+    return kSamplesDouble;
+  }
   auto GetSamplesInt16() const
-      -> const std::span<const std::array<int16_t, 2>> override {
+      -> std::span<const std::array<int16_t, 2>> override {
     return kSamplesInt16;
   }
+  auto GetTimeStamp() const -> uint32_t override { return 0; }
 };
 
 // File format: RIFF
@@ -185,11 +200,16 @@ struct RIFFWAV_FLOAT : TestData {
   // TODO(sergey): Could actually be an exact comparison?
   static constexpr float kTolerance = 1e-12f;
 
-  // Expected values of samples when they are read as float.
+  // Expected values of samples when they are read as floating point values.
   static constexpr auto kSamplesFloat = std::to_array({
       std::array<float, 2>{0.1f, 0.4f},
       std::array<float, 2>{0.2f, 0.5f},
       std::array<float, 2>{0.3f, 0.6f},
+  });
+  static constexpr auto kSamplesDouble = std::to_array({
+      std::array<double, 2>{0.1, 0.4},
+      std::array<double, 2>{0.2, 0.5},
+      std::array<double, 2>{0.3, 0.6},
   });
 
   // Expected values of samples when they are read as int16_t.
@@ -201,15 +221,20 @@ struct RIFFWAV_FLOAT : TestData {
 
   auto GetData() const -> std::span<const uint8_t> override { return kData; }
   auto GetBitDepth() const -> int override { return 32; }
-  auto GetTolerance() const -> float override { return kTolerance; };
+  auto GetTolerance() const -> float override { return kTolerance; }
   auto GetSamplesFloat() const
-      -> const std::span<const std::array<float, 2>> override {
+      -> std::span<const std::array<float, 2>> override {
     return kSamplesFloat;
-  };
+  }
+  auto GetSamplesDouble() const
+      -> std::span<const std::array<double, 2>> override {
+    return kSamplesDouble;
+  }
   auto GetSamplesInt16() const
-      -> const std::span<const std::array<int16_t, 2>> override {
+      -> std::span<const std::array<int16_t, 2>> override {
     return kSamplesInt16;
   }
+  auto GetTimeStamp() const -> uint32_t override { return 0x6819b48c; }
 };
 
 // File format: RIFF
@@ -285,11 +310,16 @@ struct RIFFWAV_DOUBLE : TestData {
   // Tolerance when comparing samples read as floating point.
   static constexpr float kTolerance = 1e-12f;
 
-  // Expected values of samples when they are read as float.
+  // Expected values of samples when they are read as floating poing values.
   static constexpr auto kSamplesFloat = std::to_array({
       std::array<float, 2>{0.1f, 0.4f},
       std::array<float, 2>{0.2f, 0.5f},
       std::array<float, 2>{0.3f, 0.6f},
+  });
+  static constexpr auto kSamplesDouble = std::to_array({
+      std::array<double, 2>{0.1, 0.4},
+      std::array<double, 2>{0.2, 0.5},
+      std::array<double, 2>{0.3, 0.6},
   });
 
   // Expected values of samples when they are read as int16_t.
@@ -301,15 +331,20 @@ struct RIFFWAV_DOUBLE : TestData {
 
   auto GetData() const -> std::span<const uint8_t> override { return kData; }
   auto GetBitDepth() const -> int override { return 64; }
-  auto GetTolerance() const -> float override { return kTolerance; };
+  auto GetTolerance() const -> float override { return kTolerance; }
   auto GetSamplesFloat() const
-      -> const std::span<const std::array<float, 2>> override {
+      -> std::span<const std::array<float, 2>> override {
     return kSamplesFloat;
-  };
+  }
+  auto GetSamplesDouble() const
+      -> std::span<const std::array<double, 2>> override {
+    return kSamplesDouble;
+  }
   auto GetSamplesInt16() const
-      -> const std::span<const std::array<int16_t, 2>> override {
+      -> std::span<const std::array<int16_t, 2>> override {
     return kSamplesInt16;
   }
+  auto GetTimeStamp() const -> uint32_t override { return 0x68a9e431; }
 };
 
 // File format: RF64
@@ -349,7 +384,7 @@ struct RF64WAV_PCM16 : TestData {
 
       // DATA chunk.
       'd' , 'a' , 't' , 'a' ,     // The DATA chunk ID.
-      0xff, 0xff, 0xff, 0xff,     // Chunk size (12 = 2 * 3 * 16bit samples).
+      0xff, 0xff, 0xff, 0xff,     // Chunk size.
 
       // Samples.
       0xcc, 0x0c,  0x32, 0x33,    // Sample 1: (0.1, 0.4).
@@ -361,11 +396,16 @@ struct RF64WAV_PCM16 : TestData {
   // Tolerance when comparing samples read as floating point.
   static constexpr float kTolerance = 1.0f / 32767;
 
-  // Expected values of samples when they are read as float.
+  // Expected values of samples when they are read as floating point values.
   static constexpr auto kSamplesFloat = std::to_array({
       std::array<float, 2>{0.1f, 0.4f},
       std::array<float, 2>{0.2f, 0.5f},
       std::array<float, 2>{0.3f, 0.6f},
+  });
+  static constexpr auto kSamplesDouble = std::to_array({
+      std::array<double, 2>{0.1, 0.4},
+      std::array<double, 2>{0.2, 0.5},
+      std::array<double, 2>{0.3, 0.6},
   });
 
   // Expected values of samples when they are read as int16_t.
@@ -377,15 +417,195 @@ struct RF64WAV_PCM16 : TestData {
 
   auto GetData() const -> std::span<const uint8_t> override { return kData; }
   auto GetBitDepth() const -> int override { return 16; }
-  auto GetTolerance() const -> float override { return kTolerance; };
+  auto GetTolerance() const -> float override { return kTolerance; }
   auto GetSamplesFloat() const
-      -> const std::span<const std::array<float, 2>> override {
+      -> std::span<const std::array<float, 2>> override {
     return kSamplesFloat;
-  };
+  }
+  auto GetSamplesDouble() const
+      -> std::span<const std::array<double, 2>> override {
+    return kSamplesDouble;
+  }
   auto GetSamplesInt16() const
-      -> const std::span<const std::array<int16_t, 2>> override {
+      -> std::span<const std::array<int16_t, 2>> override {
     return kSamplesInt16;
   }
+  auto GetTimeStamp() const -> uint32_t override { return 0; }
+};
+
+// File format: RF64
+// Audio format: float
+// Stereo channel, 3 samples, 44100 samples per second.
+//
+// Used by some SDR software like SDR#.
+struct RF64WAV_FLOAT : TestData {
+  static constexpr auto kData = std::to_array<uint8_t>({
+      // clang-format off
+
+      // RIFF chunk.
+      'R', 'F' , '6' , '4',       // The RIFF chunk ID.
+      0xff, 0xff, 0xff, 0xff,     // Chunk size.
+      'W' , 'A' , 'V' , 'E',      // Format.
+
+      // ds64 chunk.
+      'd', 's', '6', '4',         // The ds64 chunk ID.
+      0x1c, 0x00, 0x00, 0x00,     // Chunk size.
+      0x60, 0x00, 0x00, 0x00,     // Low 4 byte size of RF64 block.
+      0x00, 0x00, 0x00, 0x00,     // High 4 byte size of RF64 block.
+      0x18, 0x00, 0x00, 0x00,     // Low 4 byte size of data chunk.
+      0x00, 0x00, 0x00, 0x00,     // High 4 byte size of data chunk.
+      0x03, 0x00, 0x00, 0x00,     // Low 4 byte sample count of fact chunk.
+      0x00, 0x00, 0x00, 0x00,     // High 4 byte sample count of fact chunk.
+      0x00, 0x00, 0x00, 0x00,     // Number of valid entries in array “table”.
+
+      // FMT chunk.
+      'f', 'm' , 't' , ' ',       // The FMT chunk ID.
+      0x10, 0x00, 0x00, 0x00,     // Chunk size (16 for PCM).
+      0x03, 0x00,                 // Audio format (3 for FLOAT),
+      0x02, 0x00,                 // Number of channels.
+      0x44, 0xac, 0x00, 0x00,     // Sample rate (hex(44100) -> 0xac44).
+      0x20, 0x62, 0x05, 0x00,     // Byte rate (hex(44100 * 2 * 4) -> 0x56220)
+      0x08, 0x00,                 // Block align.
+      0x20, 0x00,                 // Bits per sample.
+
+      // DATA chunk.
+      'd' , 'a' , 't' , 'a' ,     // The DATA chunk ID.
+      0xff, 0xff, 0xff, 0xff,     // Chunk size.
+
+      // Samples.
+      0xcd, 0xcc, 0xcc, 0x3d,  0xcd, 0xcc, 0xcc, 0x3e,  // Sample 1: (0.1, 0.4).
+      0xcd, 0xcc, 0x4c, 0x3e,  0x00, 0x00, 0x00, 0x3f,  // Sample 2: (0.2, 0.5).
+      0x9a, 0x99, 0x99, 0x3e,  0x9a, 0x99, 0x19, 0x3f,  // Sample 3: (0.3, 0.6).
+      // clang-format on
+  });
+
+  // Tolerance when comparing samples read as floating point.
+  static constexpr float kTolerance = 1.0f / 32767;
+
+  // Expected values of samples when they are read as floating point values.
+  static constexpr auto kSamplesFloat = std::to_array({
+      std::array<float, 2>{0.1f, 0.4f},
+      std::array<float, 2>{0.2f, 0.5f},
+      std::array<float, 2>{0.3f, 0.6f},
+  });
+  static constexpr auto kSamplesDouble = std::to_array({
+      std::array<double, 2>{0.1, 0.4},
+      std::array<double, 2>{0.2, 0.5},
+      std::array<double, 2>{0.3, 0.6},
+  });
+
+  // Expected values of samples when they are read as int16_t.
+  static constexpr auto kSamplesInt16 = std::to_array({
+      std::array<int16_t, 2>{3276, 13106},
+      std::array<int16_t, 2>{6553, 16383},
+      std::array<int16_t, 2>{9830, 19660},
+  });
+
+  auto GetData() const -> std::span<const uint8_t> override { return kData; }
+  auto GetBitDepth() const -> int override { return 32; }
+  auto GetTolerance() const -> float override { return kTolerance; }
+  auto GetSamplesFloat() const
+      -> std::span<const std::array<float, 2>> override {
+    return kSamplesFloat;
+  }
+  auto GetSamplesDouble() const
+      -> std::span<const std::array<double, 2>> override {
+    return kSamplesDouble;
+  }
+  auto GetSamplesInt16() const
+      -> std::span<const std::array<int16_t, 2>> override {
+    return kSamplesInt16;
+  }
+  auto GetTimeStamp() const -> uint32_t override { return 0; }
+};
+
+// File format: RF64
+// Audio format: double
+// Stereo channel, 3 samples, 44100 samples per second.
+//
+// Used by some SDR software like SDR#.
+struct RF64WAV_DOUBLE : TestData {
+  static constexpr auto kData = std::to_array<uint8_t>({
+      // clang-format off
+
+      // RIFF chunk.
+      'R', 'F' , '6' , '4',       // The RIFF chunk ID.
+      0xff, 0xff, 0xff, 0xff,     // Chunk size.
+      'W' , 'A' , 'V' , 'E',      // Format.
+
+      // ds64 chunk.
+      'd', 's', '6', '4',         // The ds64 chunk ID.
+      0x1c, 0x00, 0x00, 0x00,     // Chunk size.
+      0x78, 0x00, 0x00, 0x00,     // Low 4 byte size of RF64 block.
+      0x00, 0x00, 0x00, 0x00,     // High 4 byte size of RF64 block.
+      0x30, 0x00, 0x00, 0x00,     // Low 4 byte size of data chunk.
+      0x00, 0x00, 0x00, 0x00,     // High 4 byte size of data chunk.
+      0x03, 0x00, 0x00, 0x00,     // Low 4 byte sample count of fact chunk.
+      0x00, 0x00, 0x00, 0x00,     // High 4 byte sample count of fact chunk.
+      0x00, 0x00, 0x00, 0x00,     // Number of valid entries in array “table”.
+
+      // FMT chunk.
+      'f', 'm' , 't' , ' ',       // The FMT chunk ID.
+      0x10, 0x00, 0x00, 0x00,     // Chunk size (16 for PCM).
+      0x03, 0x00,                 // Audio format (3 for FLOAT),
+      0x02, 0x00,                 // Number of channels.
+      0x44, 0xac, 0x00, 0x00,     // Sample rate (hex(44100) -> 0xac44).
+      0x40, 0xc4, 0x0a, 0x00,     // Byte rate (hex(44100 * 2 * 8) -> 0xac440)
+      0x10, 0x00,                 // Block align.
+      0x40, 0x00,                 // Bits per sample.
+
+      // DATA chunk.
+      'd' , 'a' , 't' , 'a' ,     // The DATA chunk ID.
+      0xff, 0xff, 0xff, 0xff,     // Chunk size.
+
+      // Samples.
+      0x9a, 0x99, 0x99, 0x99,  0x99, 0x99, 0xb9, 0x3f,  // Sample 1: (0.1,
+      0x9a, 0x99, 0x99, 0x99,  0x99, 0x99, 0xd9, 0x3f,  //            0.4).
+      0x9a, 0x99, 0x99, 0x99,  0x99, 0x99, 0xc9, 0x3f,  // Sample 2: (0.2,
+      0x00, 0x00, 0x00, 0x00,  0x00, 0x00, 0xe0, 0x3f,  //            0.5).
+      0x33, 0x33, 0x33, 0x33,  0x33, 0x33, 0xd3, 0x3f,  // Sample 3: (0.3,
+      0x33, 0x33, 0x33, 0x33,  0x33, 0x33, 0xe3, 0x3f,  //            0.6).
+      // clang-format on
+  });
+
+  // Tolerance when comparing samples read as floating point.
+  static constexpr float kTolerance = 1.0f / 32767;
+
+  // Expected values of samples when they are read as floating point values.
+  static constexpr auto kSamplesFloat = std::to_array({
+      std::array<float, 2>{0.1f, 0.4f},
+      std::array<float, 2>{0.2f, 0.5f},
+      std::array<float, 2>{0.3f, 0.6f},
+  });
+  static constexpr auto kSamplesDouble = std::to_array({
+      std::array<double, 2>{0.1, 0.4},
+      std::array<double, 2>{0.2, 0.5},
+      std::array<double, 2>{0.3, 0.6},
+  });
+
+  // Expected values of samples when they are read as int16_t.
+  static constexpr auto kSamplesInt16 = std::to_array({
+      std::array<int16_t, 2>{3276, 13106},
+      std::array<int16_t, 2>{6553, 16383},
+      std::array<int16_t, 2>{9830, 19660},
+  });
+
+  auto GetData() const -> std::span<const uint8_t> override { return kData; }
+  auto GetBitDepth() const -> int override { return 64; }
+  auto GetTolerance() const -> float override { return kTolerance; }
+  auto GetSamplesFloat() const
+      -> std::span<const std::array<float, 2>> override {
+    return kSamplesFloat;
+  }
+  auto GetSamplesDouble() const
+      -> std::span<const std::array<double, 2>> override {
+    return kSamplesDouble;
+  }
+  auto GetSamplesInt16() const
+      -> std::span<const std::array<int16_t, 2>> override {
+    return kSamplesInt16;
+  }
+  auto GetTimeStamp() const -> uint32_t override { return 0; }
 };
 
 // File format: RF64
@@ -449,7 +669,7 @@ struct RF64WAV_EXTENSIBLE_PCM16 : TestData {
 
       // DATA chunk.
       'd' , 'a' , 't' , 'a' ,     // The DATA chunk ID.
-      0xff, 0xff, 0xff, 0xff,     // Chunk size (12 = 2 * 3 * 16bit samples).
+      0xff, 0xff, 0xff, 0xff,     // Chunk size.
 
       // Samples.
       0xcc, 0x0c,  0x32, 0x33,    // Sample 1: (0.1, 0.4).
@@ -461,11 +681,16 @@ struct RF64WAV_EXTENSIBLE_PCM16 : TestData {
   // Tolerance when comparing samples read as floating point.
   static constexpr float kTolerance = 1.0f / 32767;
 
-  // Expected values of samples when they are read as float.
+  // Expected values of samples when they are read as floating point values.
   static constexpr auto kSamplesFloat = std::to_array({
       std::array<float, 2>{0.1f, 0.4f},
       std::array<float, 2>{0.2f, 0.5f},
       std::array<float, 2>{0.3f, 0.6f},
+  });
+  static constexpr auto kSamplesDouble = std::to_array({
+      std::array<double, 2>{0.1, 0.4},
+      std::array<double, 2>{0.2, 0.5},
+      std::array<double, 2>{0.3, 0.6},
   });
 
   // Expected values of samples when they are read as int16_t.
@@ -477,15 +702,20 @@ struct RF64WAV_EXTENSIBLE_PCM16 : TestData {
 
   auto GetData() const -> std::span<const uint8_t> override { return kData; }
   auto GetBitDepth() const -> int override { return 16; }
-  auto GetTolerance() const -> float override { return kTolerance; };
+  auto GetTolerance() const -> float override { return kTolerance; }
   auto GetSamplesFloat() const
-      -> const std::span<const std::array<float, 2>> override {
+      -> std::span<const std::array<float, 2>> override {
     return kSamplesFloat;
-  };
+  }
+  auto GetSamplesDouble() const
+      -> std::span<const std::array<double, 2>> override {
+    return kSamplesDouble;
+  }
   auto GetSamplesInt16() const
-      -> const std::span<const std::array<int16_t, 2>> override {
+      -> std::span<const std::array<int16_t, 2>> override {
     return kSamplesInt16;
   }
+  auto GetTimeStamp() const -> uint32_t override { return 0; }
 };
 
 // File format: RF64
@@ -549,7 +779,7 @@ struct RF64WAV_EXTENSIBLE_FLOAT : TestData {
 
       // DATA chunk.
       'd' , 'a' , 't' , 'a' ,     // The DATA chunk ID.
-      0xff, 0xff, 0xff, 0xff,     // Chunk size (12 = 2 * 3 * 16bit samples).
+      0xff, 0xff, 0xff, 0xff,     // Chunk size.
 
       // Samples.
       0xcd, 0xcc, 0xcc, 0x3d,  0xcd, 0xcc, 0xcc, 0x3e,  // Sample 1: (0.1, 0.4).
@@ -562,11 +792,16 @@ struct RF64WAV_EXTENSIBLE_FLOAT : TestData {
   // TODO(sergey): Could actually be an exact comparison?
   static constexpr float kTolerance = 1e-12f;
 
-  // Expected values of samples when they are read as float.
+  // Expected values of samples when they are read as floating point values.
   static constexpr auto kSamplesFloat = std::to_array({
       std::array<float, 2>{0.1f, 0.4f},
       std::array<float, 2>{0.2f, 0.5f},
       std::array<float, 2>{0.3f, 0.6f},
+  });
+  static constexpr auto kSamplesDouble = std::to_array({
+      std::array<double, 2>{0.1, 0.4},
+      std::array<double, 2>{0.2, 0.5},
+      std::array<double, 2>{0.3, 0.6},
   });
 
   // Expected values of samples when they are read as int16_t.
@@ -578,15 +813,20 @@ struct RF64WAV_EXTENSIBLE_FLOAT : TestData {
 
   auto GetData() const -> std::span<const uint8_t> override { return kData; }
   auto GetBitDepth() const -> int override { return 32; }
-  auto GetTolerance() const -> float override { return kTolerance; };
+  auto GetTolerance() const -> float override { return kTolerance; }
   auto GetSamplesFloat() const
-      -> const std::span<const std::array<float, 2>> override {
+      -> std::span<const std::array<float, 2>> override {
     return kSamplesFloat;
-  };
+  }
+  auto GetSamplesDouble() const
+      -> std::span<const std::array<double, 2>> override {
+    return kSamplesDouble;
+  }
   auto GetSamplesInt16() const
-      -> const std::span<const std::array<int16_t, 2>> override {
+      -> std::span<const std::array<int16_t, 2>> override {
     return kSamplesInt16;
   }
+  auto GetTimeStamp() const -> uint32_t override { return 0; }
 };
 
 // File format: RF64
@@ -652,7 +892,7 @@ struct RF64WAV_EXTENSIBLE_DOUBLE : TestData {
 
       // DATA chunk.
       'd' , 'a' , 't' , 'a' ,     // The DATA chunk ID.
-      0xff, 0xff, 0xff, 0xff,     // Chunk size (12 = 2 * 3 * 16bit samples).
+      0xff, 0xff, 0xff, 0xff,     // Chunk size.
 
       // Samples.
       0x9a, 0x99, 0x99, 0x99,  0x99, 0x99, 0xb9, 0x3f,  // Sample 1: (0.1,
@@ -668,11 +908,16 @@ struct RF64WAV_EXTENSIBLE_DOUBLE : TestData {
   // TODO(sergey): Could actually be an exact comparison?
   static constexpr float kTolerance = 1e-12f;
 
-  // Expected values of samples when they are read as float.
+  // Expected values of samples when they are read as floating point values.
   static constexpr auto kSamplesFloat = std::to_array({
       std::array<float, 2>{0.1f, 0.4f},
       std::array<float, 2>{0.2f, 0.5f},
       std::array<float, 2>{0.3f, 0.6f},
+  });
+  static constexpr auto kSamplesDouble = std::to_array({
+      std::array<double, 2>{0.1, 0.4},
+      std::array<double, 2>{0.2, 0.5},
+      std::array<double, 2>{0.3, 0.6},
   });
 
   // Expected values of samples when they are read as int16_t.
@@ -684,15 +929,20 @@ struct RF64WAV_EXTENSIBLE_DOUBLE : TestData {
 
   auto GetData() const -> std::span<const uint8_t> override { return kData; }
   auto GetBitDepth() const -> int override { return 64; }
-  auto GetTolerance() const -> float override { return kTolerance; };
+  auto GetTolerance() const -> float override { return kTolerance; }
   auto GetSamplesFloat() const
-      -> const std::span<const std::array<float, 2>> override {
+      -> std::span<const std::array<float, 2>> override {
     return kSamplesFloat;
-  };
+  }
+  auto GetSamplesDouble() const
+      -> std::span<const std::array<double, 2>> override {
+    return kSamplesDouble;
+  }
   auto GetSamplesInt16() const
-      -> const std::span<const std::array<int16_t, 2>> override {
+      -> std::span<const std::array<int16_t, 2>> override {
     return kSamplesInt16;
   }
+  auto GetTimeStamp() const -> uint32_t override { return 0; }
 };
 
 }  // namespace tiny_lib::audio_wav_test_data

@@ -103,6 +103,14 @@ TEST(tl_audio_wav_reader, FormatSpec_RF64WAV_PCM16) {
   TestCommonFormatSpec(RF64WAV_PCM16());
 }
 
+TEST(tl_audio_wav_reader, FormatSpec_RF64WAV_FLOAT) {
+  TestCommonFormatSpec(RF64WAV_FLOAT());
+}
+
+TEST(tl_audio_wav_reader, FormatSpec_RF64WAV_DOUBLE) {
+  TestCommonFormatSpec(RF64WAV_DOUBLE());
+}
+
 TEST(tl_audio_wav_reader, FormatSpec_RF64WAV_EXTENSIBLE_PCM16) {
   TestCommonFormatSpec(RF64WAV_EXTENSIBLE_PCM16());
 }
@@ -142,6 +150,14 @@ TEST(tl_audio_wav_reader, GetDurationInSeconds_RIFF_DOUBLE) {
 
 TEST(tl_audio_wav_reader, GetDurationInSeconds_RF64WAV_PCM16) {
   TestCommonGetDurationInSeconds(RF64WAV_PCM16::kData);
+}
+
+TEST(tl_audio_wav_reader, GetDurationInSeconds_RF64WAV_FLOAT) {
+  TestCommonGetDurationInSeconds(RF64WAV_FLOAT::kData);
+}
+
+TEST(tl_audio_wav_reader, GetDurationInSeconds_RF64WAV_DOUBLE) {
+  TestCommonGetDurationInSeconds(RF64WAV_DOUBLE::kData);
 }
 
 TEST(tl_audio_wav_reader, GetDurationInSeconds_RF64WAV_EXTENSIBLE_PCM16) {
@@ -254,6 +270,18 @@ TEST(tl_audio_wav_reader, ReadSingleSampleFloat_RF64WAV_PCM16) {
                                   RF64WAV_PCM16::kTolerance);
 }
 
+TEST(tl_audio_wav_reader, ReadSingleSampleFloat_RF64WAV_FLOAT) {
+  TestCommonReadSingleSampleFloat(RF64WAV_FLOAT::kData,
+                                  RF64WAV_FLOAT::kSamplesFloat,
+                                  RF64WAV_FLOAT::kTolerance);
+}
+
+TEST(tl_audio_wav_reader, ReadSingleSampleFloat_RF64WAV_DOUBLE) {
+  TestCommonReadSingleSampleFloat(RF64WAV_DOUBLE::kData,
+                                  RF64WAV_DOUBLE::kSamplesFloat,
+                                  RF64WAV_DOUBLE::kTolerance);
+}
+
 TEST(tl_audio_wav_reader, ReadSingleSampleFloat_RF64WAV_EXTENSIBLE_PCM16) {
   TestCommonReadSingleSampleFloat(RF64WAV_EXTENSIBLE_PCM16::kData,
                                   RF64WAV_EXTENSIBLE_PCM16::kSamplesFloat,
@@ -361,6 +389,16 @@ TEST(tl_audio_wav_reader, ReadSingleSampleInt16_RF64WAV_PCM16) {
                                   RF64WAV_PCM16::kSamplesInt16);
 }
 
+TEST(tl_audio_wav_reader, ReadSingleSampleInt16_RF64WAV_FLOAT) {
+  TestCommonReadSingleSampleInt16(RF64WAV_FLOAT::kData,
+                                  RF64WAV_FLOAT::kSamplesInt16);
+}
+
+TEST(tl_audio_wav_reader, ReadSingleSampleInt16_RF64WAV_DOUBLE) {
+  TestCommonReadSingleSampleInt16(RF64WAV_DOUBLE::kData,
+                                  RF64WAV_DOUBLE::kSamplesInt16);
+}
+
 TEST(tl_audio_wav_reader, ReadSingleSampleInt16_RF64WAV_EXTENSIBLE_PCM16) {
   TestCommonReadSingleSampleInt16(RF64WAV_EXTENSIBLE_PCM16::kData,
                                   RF64WAV_EXTENSIBLE_PCM16::kSamplesInt16);
@@ -426,6 +464,18 @@ TEST(tl_audio_wav_reader, ReadAllSamplesFloat_RF64WAV_PCM16) {
                                 RF64WAV_PCM16::kTolerance);
 }
 
+TEST(tl_audio_wav_reader, ReadAllSamplesFloat_RF64WAV_FLOAT) {
+  TestCommonReadAllSamplesFloat(RF64WAV_FLOAT::kData,
+                                RF64WAV_FLOAT::kSamplesFloat,
+                                RF64WAV_FLOAT::kTolerance);
+}
+
+TEST(tl_audio_wav_reader, ReadAllSamplesFloat_RF64WAV_DOUBLE) {
+  TestCommonReadAllSamplesFloat(RF64WAV_DOUBLE::kData,
+                                RF64WAV_DOUBLE::kSamplesFloat,
+                                RF64WAV_DOUBLE::kTolerance);
+}
+
 TEST(tl_audio_wav_reader, ReadAllSamplesFloat_RF64WAV_EXTENSIBLE_PCM16) {
   TestCommonReadAllSamplesFloat(RF64WAV_EXTENSIBLE_PCM16::kData,
                                 RF64WAV_EXTENSIBLE_PCM16::kSamplesFloat,
@@ -485,6 +535,16 @@ TEST(tl_audio_wav_reader, ReadAllSamplesInt16_RIFFWAV_DOUBLE) {
 TEST(tl_audio_wav_reader, ReadAllSamplesInt16_RF64WAV_PCM16) {
   TestCommonReadAllSamplesInt16(RF64WAV_PCM16::kData,
                                 RF64WAV_PCM16::kSamplesInt16);
+}
+
+TEST(tl_audio_wav_reader, ReadAllSamplesInt16_RF64WAV_FLOAT) {
+  TestCommonReadAllSamplesInt16(RF64WAV_FLOAT::kData,
+                                RF64WAV_FLOAT::kSamplesInt16);
+}
+
+TEST(tl_audio_wav_reader, ReadAllSamplesInt16_RF64WAV_DOUBLE) {
+  TestCommonReadAllSamplesInt16(RF64WAV_DOUBLE::kData,
+                                RF64WAV_DOUBLE::kSamplesInt16);
 }
 
 TEST(tl_audio_wav_reader, ReadAllSamplesInt16_RF64WAV_EXTENSIBLE_PCM16) {
