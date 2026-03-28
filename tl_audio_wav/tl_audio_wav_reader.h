@@ -4,10 +4,10 @@
 
 // Reader of WAVE files.
 //
-// The reader implements streamed and polled reading of a WAVE file using given
-// file reader provider for data access. The file reader is provided as a
+// The reader implements streamed and polled reading of a WAVE file using a
+// given file reader provider for data access. The file reader is provided as a
 // template argument which allows for the most optimal code generation, avoiding
-// per-read-call function indirections in the cost of possible bigger binary
+// per-read-call function indirections at the cost of possible bigger binary
 // size.
 //
 // Example
@@ -23,7 +23,7 @@
 //     std::cerr << "Error opening WAVE file" << std::endl;
 //   }
 //
-//   // Read samples from file and print them.
+//   // Read samples from the file and print them.
 //   wav_reader.ReadAllSamples<float, 2>(
 //       [&](const std::span<const float> sample) {
 //         for (const float value : sample) {
@@ -80,18 +80,22 @@
 // Limitations
 // ===========
 //
-// - Only uncompressed PCM 16-bit signed integer data type is supported.
+// - Only uncompressed PCM 16-bit signed integer, float, and double data types
+//   are supported.
 //
-// - Streaming is not optimized: it can take substantial time to read int16 file
-//   as float samples. There are optimizations that use buffered operations, but
-//   it could still benefit from vectorization.
+// - Streaming is not optimized. For example, it can take significant time to
+//   read int16 samples from tile as float samples in the application. There are
+//   optimizations that use buffered operations, but it could still benefit from
+//   vectorization.
 //
-// - Reading RF64 files is only supported for file does not use tables.
+// - Reading RF64 files is only supported for a file that does not use tables.
 //
 //
 // Version history
 // ===============
 //
+//   0.0.5-alpha    (29 Mar 2026)    Fix DS64 data size calculation.
+//                                   Code and comments cleanup.
 //   0.0.4-alpha    (23 Aug 2025)    Support EXTENSIBLE format, and Float and
 //                                   Double sample types.
 //   0.0.3-alpha    (14 Dec 2024)    Support RF64 file format.
@@ -118,19 +122,19 @@
 // Semantic version of the tl_audio_wav_reader library.
 #define TL_AUDIO_WAV_READER_VERSION_MAJOR 0
 #define TL_AUDIO_WAV_READER_VERSION_MINOR 0
-#define TL_AUDIO_WAV_READER_VERSION_REVISION 4
+#define TL_AUDIO_WAV_READER_VERSION_REVISION 5
 
 // Namespace of the module.
-// The outer name spaces which surrounds the ABI-version namespace.
+// The outer name spaces that surround the ABI-version namespace.
 #ifndef TL_AUDIO_WAV_READER_NAMESPACE
 #  define TL_AUDIO_WAV_READER_NAMESPACE tiny_lib::audio_wav_reader
 #endif
 
-// The size of the buffer used for single frame-sample.
+// The size of the buffer used for a single frame-sample.
 //
 // It is used, for example, in ReadSingleSample() to optimize disk and memory
 // access pattern. Measured in the number of per-channel samples. The default
-// value covers the case of surround files with center channel.
+// value covers the case of surround files with the center channel.
 //
 // Must be non-negative.
 // Value of 0 or 1 disables buffered reading, which leads to more poor
@@ -154,8 +158,8 @@
 
 // Helpers for TL_AUDIO_WAV_READER_VERSION_NAMESPACE.
 //
-// Typical extra indirection for such conversion to allow macro to be expanded
-// before it is converted to string.
+// Typical extra indirection for such conversion to allow the macro to be
+// expanded before it is converted to string.
 #define TL_AUDIO_WAV_READER_VERSION_NAMESPACE_CONCAT_HELPER(id1, id2, id3)     \
   v_##id1##_##id2##_##id3
 #define TL_AUDIO_WAV_READER_VERSION_NAMESPACE_CONCAT(id1, id2, id3)            \
@@ -164,7 +168,7 @@
 // Constructs identifier suitable for namespace denoting the current library
 // version.
 //
-// For example: TL_AUDIO_WAV_READER_VERSION_NAMESPACE -> v_0_1_9
+// Example: TL_AUDIO_WAV_READER_VERSION_NAMESPACE -> v_0_1_9
 #define TL_AUDIO_WAV_READER_VERSION_NAMESPACE                                  \
   TL_AUDIO_WAV_READER_VERSION_NAMESPACE_CONCAT(                                \
       TL_AUDIO_WAV_READER_VERSION_MAJOR,                                       \
@@ -212,7 +216,7 @@ struct FormatSpec {
   int sample_rate{-1};
 
   // Bit depth for per-channel sample values.
-  // For example: 16 means values are stored as 16-bit signed integers.
+  // Example: 16 means values are stored as 16-bit signed integers.
   int bit_depth{-1};
 
   // Compression (or encoding) used to store samples.
@@ -231,17 +235,17 @@ class Reader {
 
   // Delete copy constructor and assignment operator.
   //
-  // Simplifies the FileReader API by avoiding requirement to implement the
+  // Simplifies the FileReader API by avoiding the requirement to implement the
   // copy file descriptor API call.
   Reader(const Reader& other) noexcept = delete;
   auto operator=(const Reader& other) -> Reader& = delete;
 
   ~Reader() = default;
 
-  // Open the file for reading using given file reader.
+  // Open the file for reading using a given file reader.
   //
-  // The file reader is referenced by the WAV reader and caller is to guarantee
-  // it is valid throughout the WAV file open and samples reading.
+  // The file reader is referenced by the WAV reader, and the caller is to
+  // guarantee it is valid throughout the WAV file open and samples reading.
   //
   // Performs check for WAV header and verifies that the sample data can be read
   // from the file: that the samples are stored in a supported format.
@@ -254,7 +258,7 @@ class Reader {
   // Multiple calls to Open() is undefined.
   auto Open(FileReader& file_reader) -> bool;
 
-  // Get format specification of the file.
+  // Get the format specification of the file.
   //
   // Requires WAV file to be successfully open for read first and will have an
   // undefined behavior if the Open() returned false.
@@ -263,7 +267,7 @@ class Reader {
   // File duration in seconds.
   inline auto GetDurationInSeconds() const -> float;
 
-  // Read single sample which consists of values of all channels.
+  // Read a single sample which consists of values of all channels.
   //
   // For example, read a single sample of both left and right channels of a
   // stereo WAV file into the given buffer.
@@ -279,7 +283,7 @@ class Reader {
   //
   // The sample data type is converted from the type-on-disk to the ValueType.
   //
-  // Returns true if sample is successfully read.
+  // Returns true if the sample is successfully read.
   template <class ValueType>
   auto ReadSingleSample(std::span<ValueType> sample) -> bool;
 
@@ -289,7 +293,7 @@ class Reader {
   // The callback will receive the given list of arguments, followed by a span
   // which contains per-channel values of a sample.
   //
-  // At maximum MaxChannels values is provided to the callback.
+  // At maximum MaxChannels values are provided to the callback.
   //
   // Returns true if all samples were successfully read.
   template <class ValueType, size_t MaxChannels, class F, class... Args>
@@ -297,8 +301,8 @@ class Reader {
 
   // Read all audio samples from the file.
   //
-  // This is a shortcut to creation of the Reader object, opening it, reading
-  // all samples.
+  // This is a shortcut to the creation of the Reader object, opening it,
+  // reading all samples.
   template <class ValueType,
             size_t MaxChannels,
             class FileReaderType,
@@ -317,7 +321,7 @@ class Reader {
   inline void FileToNativeEndian(T& value);
   inline void FileToNativeEndian(internal::Guid& value);
 
-  // Read object from file stream directly into memory, without endian
+  // Read object from the file stream directly into memory, without endian
   // conversion or any other semantic checks.
   //
   // Returns true if the object is fully read, false otherwise.
@@ -336,13 +340,13 @@ class Reader {
   // Read the RIFF/RIFX data.
   [[nodiscard]] inline auto ReadRIFFData(internal::RIFFData& riff_data) -> bool;
 
-  // Skip given number of bytes from the current location of file.
-  // Returns true if all requested bytes has been skipped.
+  // Skip the given number of bytes from the current location of the file.
+  // Returns true if all requested bytes have been skipped.
   [[nodiscard]] inline auto FileSkipNumBytes(uint64_t num_bytes) -> bool;
 
   // Read the file seeking for a chunk header of given ID.
   //
-  // If the chunk is found the reader is positioned right after it and true
+  // If the chunk is found, the reader is positioned right after it and true
   // is returned.
   [[nodiscard]] inline auto SeekChunkID(internal::ChunkID id,
                                         internal::ChunkHeader& header) -> bool;
@@ -423,8 +427,8 @@ class Reader {
 
   FormatSpec format_spec_;
 
-  // Total size of the DATA chunk is bytes and number of bytes read from it.
-  // Used to detect when reading is to stop.
+  // The total size of the DATA chunk is bytes and the number of bytes read from
+  // it. Used to detect when reading is to stop.
   uint64_t data_chunk_size_in_bytes_ = 0;
   uint64_t num_read_bytes_ = 0;
 };
@@ -432,9 +436,9 @@ class Reader {
 #if defined(_MSC_VER)
 #  pragma warning(push)
 // 4702 - Unreachable code.
-//        MSVC might consider some fall-back code paths consider unreachable.
+//        MSVC might consider some fall-back code paths unreachable.
 //        For example, assert() and default return value as a recovery.
-//        Another example, is having unbuffered code after `if constexpr ()`
+//        Another example is having unbuffered code after `if constexpr ()`
 //        which evaluates to true for the buffered reading.
 #  pragma warning(disable : 4702)
 #endif
@@ -553,7 +557,7 @@ namespace internal {
 //
 // The DATA chunk contains samples.
 //
-// The file might have more chunks than the listed above. Although the ones from
+// The file might have more chunks than listed above. Although the ones from
 // above are the required minimum for a proper audio file.
 
 // Convert 4 character string representation of an ID to an unsigned 32-bit
@@ -576,12 +580,12 @@ constexpr auto IDStringToUInt32(const char a,
 
 // Mnemonics for known and supported chunk identifiers.
 //
-// Derived from the ASCII string representation stored as 32-bit integer.
+// Derived from the ASCII string representation stored as a 32-bit integer.
 //
 // The value of ID matches the value when it is read from a binary file as
 // uint32 without endian conversion.
 enum class ChunkID : uint32_t {
-  // RIFF corresponds to a WAVE files stored in little endian.
+  // RIFF corresponds to a WAVE file stored in little endian.
   kRIFF = IDStringToUInt32('R', 'I', 'F', 'F'),
 
   // RIFX is RIFF header but for a file using big endian.
@@ -631,7 +635,7 @@ struct RIFFData {
 static_assert(sizeof(RIFFData) == 4);
 
 // ds64 chunk.
-// It  has to be the first chunk after the `RF64 chunk`.
+// It has to be the first chunk after the `RF64 chunk`.
 struct DS64 {
   uint32_t riff_size_low;      // Low 4 byte size of RF64 block.
   uint32_t riff_size_high;     // High 4 byte size of RF64 block.
@@ -672,7 +676,7 @@ static constexpr Guid DATA_FORMAT_SUBTYPE_FLOAT{
 
 struct FormatData {
   // Format in which audio data is stored.
-  // Mnemonic representation is in `AudioFormat` enumerator.
+  // Mnemonic representation is in the `AudioFormat` enumerator.
   AudioFormat audio_format;
 
   // Number of channels.
@@ -697,7 +701,7 @@ struct ExtensibleExtraData {
   // Extra information (after cbSize) to store, in bytes.
   uint16_t cb_size;
 
-  // Valid bits per sample (for example 8, 16, 20, 24).
+  // Valid bits per sample (example: 8, 16, 20, 24).
   uint16_t valid_bits_per_sample;
 
   // Channel mask for channel allocation.
@@ -710,7 +714,7 @@ static_assert(sizeof(ExtensibleExtraData) == 24);
 template <class T>
 inline auto Byteswap(T value) -> T;
 
-// Swap endianess of 16 bit unsigned int value.
+// Swap endianess of 16-bit unsigned int value.
 template <>
 [[nodiscard]] inline auto Byteswap(const uint16_t value) -> uint16_t {
 #if defined(__GNUC__)
@@ -723,7 +727,7 @@ template <>
 #endif
 }
 
-// Swap endianess of 32 bit unsigned int value.
+// Swap endianess of 32-bit unsigned int value.
 template <>
 [[nodiscard]] inline auto Byteswap(const uint32_t value) -> uint32_t {
 #if defined(__GNUC__)
@@ -737,7 +741,7 @@ template <>
 #endif
 }
 
-// Swap endianess of 64 bit unsigned int value.
+// Swap endianess of 64-bit unsigned int value.
 template <>
 [[nodiscard]] inline auto Byteswap(const uint64_t value) -> uint64_t {
 #if defined(__GNUC__)
@@ -991,7 +995,7 @@ template <class FileReader>
   // TODO(sergey): Read the table.
 
   data_chunk_size_in_bytes_ =
-      uint64_t(ds64.data_size_high << 4) | ds64.data_size_low;
+      (uint64_t(ds64.data_size_high) << 32) | ds64.data_size_low;
 
   return true;
 }
@@ -1102,7 +1106,7 @@ auto ConvertValue(FromType sample) -> ToType;
 
 template <>
 inline auto ConvertValue(const int16_t sample) -> float {
-  // There does not seem to be the standard and different implementations are
+  // There does not seem to be a standard, and different implementations are
   // using different quantization rules.
   //
   // Follow the following
@@ -1110,7 +1114,7 @@ inline auto ConvertValue(const int16_t sample) -> float {
   //   How to handle asymmetry of WAV data?
   //   https://gist.github.com/endolith/e8597a58bcd11a6462f33fa8eb75c43d
   //
-  // which states that AES17 defines full-scale in a way that the most negative
+  // that states that AES17 defines full-scale in a way that the most negative
   // value of a fixed integer type is unused.
   return float(sample) / 32767.0f;
 }
@@ -1152,12 +1156,12 @@ template <class ValueTypeInFile, class ValueTypeInBuffer>
 
   assert(is_open_);
 
-  // Calculate minimum of the actual number of channels in the file and the
+  // Calculate the minimum of the actual number of channels in the file and the
   // number of channels which is requested to be read.
   //
   // Upcast the actual number of channels to size_t so that comparison happens
-  // within the same type, but keep result as uint32_t since this is what the
-  // file format is operating in.
+  // within the same type, but keep the result as uint32_t since this is what
+  // the file format is operating in.
   const uint32_t num_channels_to_read =
       std::min(sample.size(), size_t(format_spec_.num_channels));
 
@@ -1180,7 +1184,8 @@ template <class ValueTypeInFile, class ValueTypeInBuffer>
     return true;
   }
 
-  // If needed skip the remaining values, getting ready to read the next sample.
+  // If needed, skip the remaining values, getting ready to read the next
+  // sample.
   const uint64_t num_bytes_to_skip =
       (format_spec_.num_channels - num_channels_to_read) *
       sizeof(ValueTypeInFile);
@@ -1221,8 +1226,8 @@ template <class ValueTypeInFile, class ValueTypeInBuffer>
 
   assert(is_open_);
 
-  // This is more of provisionary check, to avoid possible warnings about zero
-  // sized buffer.
+  // This is more of provisionary check, to avoid possible warnings about
+  // zero-sized buffer.
   if constexpr (TL_AUDIO_WAV_READER_SAMPLE_FRAME_BUFFER_SIZE > 1) {
     const size_t num_channels_to_read = sample.size();
 
@@ -1258,7 +1263,7 @@ template <class ValueTypeInFile, class ValueTypeInBuffer>
       return true;
     }
 
-    // A non-optimized version which handles an arbitrary number of channels.
+    // A non-optimized version that handles an arbitrary number of channels.
 
     size_t num_channels_read = 0;
     while (num_channels_read != num_channels_to_read) {
@@ -1335,7 +1340,7 @@ template <class ValueTypeInFile,
   SampleBuffer samples_buffer;
 
   // Create a view of the buffer which matches the number of usable channels:
-  // at maximum of the number of channels in the file, but not exceeding the
+  // at maximum of the number of channels in the file but not exceeding the
   // sample buffer size.
   const size_t num_usable_channels =
       std::min(samples_buffer.size(), size_t(format_spec_.num_channels));
@@ -1376,7 +1381,7 @@ template <class ValueTypeInFile,
     SampleBuffer samples_buffer;
 
     // Create a view of the buffer which matches the number of usable channels:
-    // at maximum of the number of channels in the file, but not exceeding the
+    // at maximum of the number of channels in the file but not exceeding the
     // sample buffer size.
     const size_t num_usable_channels =
         std::min(samples_buffer.size(), size_t(format_spec_.num_channels));
@@ -1393,8 +1398,8 @@ template <class ValueTypeInFile,
     const size_t num_frames_in_buffer =
         TL_AUDIO_WAV_READER_BUFFER_SIZE / format_spec_.num_channels;
 
-    // If the buffer can not be efficiently utilized fallback to a
-    // sample-by-sample reader.
+    // If the buffer cannot be efficiently used, fallback to a sample-by-sample
+    // reader.
     if (num_frames_in_buffer <= 1) {
       return ReadAllSamplesUnbuffered<ValueTypeInFile,
                                       ValueTypeInBuffer,
@@ -1458,7 +1463,7 @@ template <class ValueTypeInFile,
     }
 
     // It is expected that the file consists of an integer number of frames.
-    // If there are bytes left it means there are samples that do not form a
+    // If there are bytes left, it means there are samples that do not form a
     // whole frame.
     if (num_read_bytes_ != data_chunk_size_in_bytes_) {
       return false;
