@@ -2,21 +2,21 @@
 //
 // SPDX-License-Identifier: MIT-0
 
-// Building blocks for logging which happens to a application-dependent output.
+// Building blocks for logging which happens to an application-dependent output.
 //
-// This logging implementation allows to easily support logging to a
-// non-standard outut devices like UART modules of microcontrollers.
+// This logging implementation allows easy logging to non-standard output
+// devices like UART modules of microcontrollers.
 //
 // There are two ways to perform interact with the logging API: the ostream and
 // printf() style.
 //
 // The ostream style of API is implemented via subclassing the Functions class
 // and providing implementation for a number of low-level application-specific
-// functions like writing to an output. It is possible to put any object which
+// functions like writing to an output. It is possible to put any object that
 // implements operator<<(std::ostream&) method.
 //
 // NOTE: The downside of the ostream style API is that with typical STL it will
-// pull a big chunk of locale related code, which is prone for not fitting into
+// pull a big chunk of locale-related code, which is prone to not fitting into
 // microcontrollers' flash.
 //
 // The printf() style of API is very similar to printf() itself: it just has an
@@ -67,12 +67,13 @@
 // Version history
 // ===============
 //
+//   0.0.5-alpha    (29 Mar 2026)    Cleanup and test coverage.
 //   0.0.4-alpha    (15 Dec 2024)    Fixed memory leak in streamed logger.
 //   0.0.3-alpha    (22 Sep 2024)    Added format printf attribute to the log
 //                                   function that implements printf() style of
 //                                   formatting.
-//   0.0.2-alpha    (10 Aug 2024)    Fix infinite recursion in stream logger
-//                                   when allocated work buffer is empty.
+//   0.0.2-alpha    (10 Aug 2024)    Fix infinite recursion in the stream logger
+//                                   when the allocated work buffer is empty.
 //   0.0.1-alpha    (28 Dec 2023)    First public release.
 
 #pragma once
@@ -87,18 +88,18 @@
 // Semantic version of the tl_log library.
 #define TL_LOG_VERSION_MAJOR 0
 #define TL_LOG_VERSION_MINOR 0
-#define TL_LOG_VERSION_REVISION 2
+#define TL_LOG_VERSION_REVISION 5
 
 // Namespace of the module.
-// The outer name spaces which surrounds the ABI-version namespace.
+// The outer name spaces that surround the ABI-version namespace.
 #ifndef TL_LOG_NAMESPACE
 #  define TL_LOG_NAMESPACE tiny_lib::log
 #endif
 
 // Helpers for TL_LOG_VERSION_NAMESPACE.
 //
-// Typical extra indirection for such conversion to allow macro to be expanded
-// before it is converted to string.
+// Typical extra indirection for such conversion to allow the macro to be
+// expanded before it is converted to string.
 #define TL_LOG_VERSION_NAMESPACE_CONCAT_HELPER(id1, id2, id3)                  \
   v_##id1##_##id2##_##id3
 #define TL_LOG_VERSION_NAMESPACE_CONCAT(id1, id2, id3)                         \
@@ -107,43 +108,44 @@
 // Constructs identifier suitable for namespace denoting the current library
 // version.
 //
-// For example: TL_LOG_VERSION_NAMESPACE -> v_0_1_9
+// Example: TL_LOG_VERSION_NAMESPACE -> v_0_1_9
 #define TL_LOG_VERSION_NAMESPACE                                               \
   TL_LOG_VERSION_NAMESPACE_CONCAT(                                             \
       TL_LOG_VERSION_MAJOR, TL_LOG_VERSION_MINOR, TL_LOG_VERSION_REVISION)
 
-// The logger includes default implementation which uses stderr as an output.
+// The logger includes the default implementation which uses stderr as an
+// output.
 //
-// This simplifies integration of the library into the new projects because the
-// library will give meaningful guidance, as well as provide an example
-// implementation of the applications-specific functionality,
+// This simplifies integration of the library into the new projects: the library
+// will give meaningful guidance, as well as provide an example implementation
+// of the applications-specific functionality,
 //
 // However, on some platforms it might be more desirable to strip this
-// implementation away in order to save code segment size and RAM. In this
-// case the application is to define TL_LOG_NO_DEFAULT_IMPLEMENTATION before
-// including this header.
+// implementation away to save code segment size and RAM. In this case the
+// application is to define TL_LOG_NO_DEFAULT_IMPLEMENTATION before including
+// this header.
 #if !defined(TL_LOG_NO_DEFAULT_IMPLEMENTATION)
 #  include <cstdio>
 #endif
 
 // A hint for the compiler that some piece of code was not meant to be executed
 // and that there is no recovery from that code path. For example, if the fatal
-// error sid sink actually return and now the code is about to return from a
+// error sink actually returns and now the code is about to return from a
 // function which was not meant to be returned from.
-// This also allows to silence strict compiler warning which could be generated
+// This also allows silencing strict compiler warning which could be generated
 // even if the code is properly structured.
 #if !defined(TL_LOG_UNREACHABLE_ABORT)
 #  define TL_LOG_UNREACHABLE_ABORT() abort()
 #endif
 
-// A portable specification of printf attribute, which is supported for GCC and
-// Clang, but not for MSVC.
+// A portable specification of the printf attribute, which is supported for GCC
+// and Clang, but not for MSVC.
 //
-// The fmt_arg specifies 1-based index of a function attribute which specifies
-// printf-style format.
+// The fmt_arg specifies a 1-based index of a function attribute which specifies
+// a printf-style format.
 // The vargs_arg specifies the 1-based index of the variadic argument which is
 // used by the format interpreter.
-// Note that implicit `this` argument has index 1.
+// Note that the implicit `this` argument has index 1.
 //
 // Example:
 //   TL_LOG_FORMAT_ATTRIBUTE(1, 2) void MyPrint(char* fmt, ...)
@@ -163,11 +165,11 @@ enum class Severity {
   // Generic event indicating state change or guiding a debugging.
   kInfo,
 
-  // Undesired but recoverable event which might indicate a problem.
+  // Undesired but recoverable event that might indicate a problem.
   kWarning,
 
-  // Undesired but recoverable event which does indicate a problem.
-  // Typically errors indicate bugs and hence are to be submitted as a report
+  // Undesired but recoverable event that does indicate a problem.
+  // Typically, errors indicate bugs and hence are to be submitted as a report
   // and acted upon.
   kError,
 
@@ -186,7 +188,7 @@ class Functions {
   //
   // Note that the message is not guaranteed to be null-terminated.
   //
-  // For example in the simplest case the implementation will print the message
+  // For example, in the simplest case the implementation will print the message
   // to the stdout.
   virtual void Write(Severity severity, const char* message, size_t length) = 0;
 
@@ -203,8 +205,8 @@ class Functions {
   // Allocate put buffer for the message logging output.
   //
   // Characters of a message will be accumulated to the buffer of this size
-  // prior of being written. The application specific implementation can decide
-  // how big of the buffer it wants to use. Bigger buffer means less overhead
+  // prior to being written. The application-specific implementation can decide
+  // how big of the buffer it wants to use. A bigger buffer means less overhead
   // spent in the write function calls, but also means higher memory usage.
   //
   // Note that there could be multiple nested message printers (happens when
@@ -215,7 +217,7 @@ class Functions {
 
   // Free buffer allocated for a put area of a message printer.
   //
-  // It is only called for non null-ptr buffers.
+  // It is only called for non-nullptr buffers.
   //
   // The buffer size matches the size provided by the allocator.
   virtual void FreePrintBuffer(char* buffer, size_t buffer_size) = 0;
@@ -280,7 +282,7 @@ class DefaultFunctions : public Functions {
 }  // namespace internal
 #endif
 
-// Logging context which defines behavior of all messages which are printed.
+// Logging context that defines behavior of all messages that are printed.
 class Context {
  public:
   // Get the global context instance.
@@ -290,7 +292,7 @@ class Context {
   }
 
   // Reset the context to its default state.
-  // It will no longer be referencing any application specific objects.
+  // It will no longer be referencing any application-specific objects.
   inline void Reset() {
 #if !defined(TL_LOG_NO_DEFAULT_IMPLEMENTATION)
     SetFunctions(internal::DefaultFunctions::Get());
@@ -299,7 +301,7 @@ class Context {
 #endif
   }
 
-  // Set the application specific functions implementations used by this
+  // Set the application-specific functions implementations used by this
   // context.
   //
   // Note that the context references the functions implementations, which means
@@ -339,9 +341,9 @@ class Context {
     return functions_->AllocatePrintBuffer(buffer_size);
   }
 
-  // Free buffer allocated for a put area of a message printer..
+  // Free buffer allocated for a put area of a message printer.
   inline void FreePrintBuffer(char* buffer, size_t buffer_size) {
-    return functions_->FreePrintBuffer(buffer, buffer_size);
+    functions_->FreePrintBuffer(buffer, buffer_size);
   }
 
  private:
@@ -353,7 +355,7 @@ class Context {
 
 namespace internal {
 
-// Stream buffer implementation which buffers output characters to a buffer and
+// Stream buffer implementation that buffers output characters to a buffer and
 // sends them to the logging output when either the buffer overflows or when the
 // stream buffer object is being destroyed.
 class StreamBuffer : public std::streambuf {
@@ -364,35 +366,14 @@ class StreamBuffer : public std::streambuf {
     setp(buffer_, buffer_ + buffer_size_);
   }
 
-  ~StreamBuffer() {
+  ~StreamBuffer() override {
     if (buffer_) {
       Context::Get().FreePrintBuffer(buffer_, buffer_size_);
     }
   }
 
-  inline auto overflow(const int ch) -> int override {
-    if (buffer_size_ == 0) {
-      // Silently consume the character.
-      // The buffer was explicitly allocated to 0 size, likely for the
-      // performance reasons to disable logging completely.
-      return traits_type::to_int_type(ch);
-    }
-
-    has_overflow_ = true;
-
-    // Write the current buffer to the output.
-    WriteToOutput();
-
-    // The buffer is empty now. Reposition the put pointer to the beginning of
-    // the put area.
-    setp(pbase(), epptr());
-
-    // Put new character to the put area.
-    return sputc(char(ch));
-  }
-
   // Flush the stream after the message was fully put to stream.
-  // Takes care of ensuring the new line at the end of the message, and makes
+  // Takes care of ensuring the new line at the end of the message and makes
   // sure the message is fully written to the output.
   inline void Flush() {
     const bool has_non_written_buffer = pptr() != pbase();
@@ -430,12 +411,34 @@ class StreamBuffer : public std::streambuf {
 
   // Disable copy and move semantic.
   //
-  // Those are not trivial and not used, so implementing those does not solve
+  // Those are not trivial and not used, so implementing them does not solve
   // any practical issue, only unnecessarily extends the code base.
   StreamBuffer(const StreamBuffer& other) = delete;
   StreamBuffer(StreamBuffer&& other) noexcept = delete;
   auto operator=(const StreamBuffer& other) -> StreamBuffer& = delete;
   auto operator=(StreamBuffer&& other) -> StreamBuffer& = delete;
+
+ protected:
+  inline auto overflow(const int ch) -> int override {
+    if (buffer_size_ == 0) {
+      // Silently consume the character.
+      // The buffer was explicitly allocated to 0 size, likely for the
+      // performance reasons to disable logging completely.
+      return traits_type::to_int_type(ch);
+    }
+
+    has_overflow_ = true;
+
+    // Write the current buffer to the output.
+    WriteToOutput();
+
+    // The buffer is empty now. Reposition the put pointer to the beginning of
+    // the put area.
+    setp(pbase(), epptr());
+
+    // Put new character to the put area.
+    return sputc(char(ch));
+  }
 
  private:
   // Hide the swap method as it is not implemented
@@ -454,7 +457,7 @@ class StreamBuffer : public std::streambuf {
 
   Severity severity_;
 
-  // The put buffer has been overflown and hence some characters were written
+  // The put buffer has been overflown, and hence some characters were written
   // from the buffer to the logger output.
   bool has_overflow_{false};
 
@@ -466,16 +469,16 @@ class StreamBuffer : public std::streambuf {
   size_t buffer_size_{0};
 };
 
-// Implementation of an output stream which uses StreamBuffer for output.
-class BufferredStream : public std::ostream {
+// Implementation of an output stream that uses StreamBuffer for output.
+class BufferedStream : public std::ostream {
  public:
-  explicit BufferredStream(const Severity severity)
+  explicit BufferedStream(const Severity severity)
       : std::ostream(nullptr), stream_buffer_(severity) {
     rdbuf(&stream_buffer_);
   }
 
   // Flush the stream after the message was fully put to stream.
-  // Takes care of ensuring the new line at the end of the message, and makes
+  // Takes care of ensuring the new line at the end of the message and makes
   // sure the message is fully written to the output.
   inline void Flush() { stream_buffer_.Flush(); }
 
@@ -491,7 +494,7 @@ class BufferredStream : public std::ostream {
 // - New line at the end of the text is ensured.
 // - Logging happens to an underlying output corresponding to the severity
 //   (which is decided by the provided logging functions).
-// If the severity is Fatal only the logging part is handled here.
+// If the severity is Fatal, only the logging part is handled here.
 inline void LogMessageUnformatted(const Severity severity,
                                   const char* message,
                                   const size_t length) {
@@ -510,7 +513,7 @@ inline void LogMessageUnformatted(const Severity severity,
   ctx.Flush(severity);
 }
 
-// Format buffer using given format and arguments and log it it. The logging
+// Format buffer using given format and arguments and log it. The logging
 // involves writing the formatted message via context's Write() and Flush().
 inline void FormatAndLogArgumentList(const Severity severity,
                                      const char* format,
@@ -530,13 +533,15 @@ inline void FormatAndLogArgumentList(const Severity severity,
 
   // std::vsnprintf() returns the number of characters written if successful or
   // negative value if an error occurred. If the resulting string gets truncated
-  // due to buf_size limit, function returns the total number of characters (not
-  // including the terminating null-byte) which would have been written, if the
-  // limit was not imposed.
+  // due to buf_size limit, the function returns the total number of characters
+  // (not including the terminating null-byte) which would have been written if
+  // the limit was not imposed.
+  // At most buf_size-1 characters are written. The resulting character string
+  // will be terminated with a null character.
   const int length = std::vsnprintf(buffer, buffer_size, format, vlist);
 
   if (length > 0) {
-    // The actual number of characters which was written to the buffer.
+    // The actual number of characters that were written to the buffer.
     const int written_length =
         (length < buffer_size) ? length : buffer_size - 1;
 
@@ -548,7 +553,7 @@ inline void FormatAndLogArgumentList(const Severity severity,
 
 }  // namespace internal
 
-// Message which is being logged.
+// Message that is being logged.
 //
 // This object takes care of providing an output stream for the API to log to,
 // and it takes care of putting the message with a proper format to the logging
@@ -577,10 +582,10 @@ class Message {
   // Flush the stream after the message was fully put to the output stream.
   void Flush() { stream_.Flush(); }
 
-  internal::BufferredStream stream_;
+  internal::BufferedStream stream_;
 };
 
-// Special implementation of the message logging which will abort the program
+// Special implementation of the message logging that will abort the program
 // execution after the message is logged.
 class FatalMessage : public Message {
  public:
@@ -602,7 +607,7 @@ class FatalMessage : public Message {
 #endif
 };
 
-// Log message of the given severity using printf style of logging function.
+// Log message of the given severity using the printf style of logging function.
 //
 // The message denotes a printf-style format. The actual logger text will be
 // truncated by the buffer size allocated by AllocatePrintBuffer().
@@ -623,8 +628,8 @@ inline void LogFormatted(const Severity severity, const char* format, ...) {
   }
 }
 
-// Log message of the given severity without formatting: the text of the message
-// is logged as-is.
+// Log a message of the given severity without formatting: the text of the
+// message is logged as-is.
 //
 // This is typically a less expensive way of logging messages for which no
 // variable substitution is needed.
@@ -641,7 +646,7 @@ inline void LogUnformatted(const Severity severity, const char* message) {
   }
 }
 
-// Log fatal message using printf-style formatted print.
+// Log a fatal message using printf-style formatted print.
 // The function will log the message, flush it, and execute the provided Fail()
 // callback.
 //
@@ -664,7 +669,7 @@ inline void LogUnformatted(const Severity severity, const char* message) {
 // callback. This is typically a less expensive way of logging messages for
 // which no variable substitution is needed.
 //
-// Functionally it is the same as LogFormatted(Severity::kFatal, format, ...)
+// Functionally, it is the same as LogFormatted(Severity::kFatal, format, ...)
 // but has a [[noreturn]] attribute.
 [[noreturn]] inline void FatalUnformatted(const char* message) {
   internal::LogMessageUnformatted(Severity::kFatal, message, strlen(message));

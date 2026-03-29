@@ -13,14 +13,14 @@
 
 namespace tiny_lib::log {
 
+template <size_t kBufferSize = 1024>
 class BaseFunctions : public Functions {
  public:
-  ~BaseFunctions() { EXPECT_EQ(bytes_allocated_, 0); }
+  ~BaseFunctions() override { EXPECT_EQ(bytes_allocated_, 0); }
 
   [[noreturn]] void Fail() override { abort(); }
 
   auto AllocatePrintBuffer(size_t& buffer_size) -> char* override {
-    constexpr size_t kBufferSize = 1024;
     buffer_size = kBufferSize;
     bytes_allocated_ += kBufferSize;
     return new char[kBufferSize];
@@ -36,7 +36,8 @@ class BaseFunctions : public Functions {
   int bytes_allocated_ = 0;
 };
 
-class StringFunctions : public BaseFunctions {
+template <size_t kBufferSize = 1024>
+class StringFunctions : public BaseFunctions<kBufferSize> {
  public:
   StringFunctions(std::string& str) : str_(str) {}
 
@@ -52,7 +53,8 @@ class StringFunctions : public BaseFunctions {
   std::string& str_;
 };
 
-class StreamFunctions : public BaseFunctions {
+template <size_t kBufferSize = 1024>
+class StreamFunctions : public BaseFunctions<kBufferSize> {
  public:
   void Write(Severity severity,
              const char* message,
@@ -269,6 +271,41 @@ TEST_F(LogFormattedTest, Fatal) {
       "Fatal error!\n");
 
   EXPECT_DEATH({ FatalFormatted("Fatal %s!", "error"); }, "Fatal error!\n");
+}
+
+TEST_F(LogFormattedTest, PrintBufferOverflow) {
+  std::string log;
+  StringFunctions<16> functions(log);
+  Context::Get().SetFunctions(functions);
+
+  // No overflow, but the buffer is nearly or fully written.
+  {
+    log.clear();
+    LogFormatted(Severity::kInfo, "Some very long");
+    EXPECT_EQ(log, "Some very long\n");
+  }
+  {
+    log.clear();
+    LogFormatted(Severity::kInfo, "Some very long ");
+    EXPECT_EQ(log, "Some very long \n");
+  }
+  {  // Buffer is fully used.
+    log.clear();
+    LogFormatted(Severity::kInfo, "Some very long m");
+    EXPECT_EQ(log, "Some very long \n");
+  }
+
+  {  // One character does not fit into the buffer.
+    log.clear();
+    LogFormatted(Severity::kInfo, "Some very long me");
+    EXPECT_EQ(log, "Some very long \n");
+  }
+
+  {
+    log.clear();
+    LogFormatted(Severity::kInfo, "Some very long message that overflows");
+    EXPECT_EQ(log, "Some very long \n");
+  }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
